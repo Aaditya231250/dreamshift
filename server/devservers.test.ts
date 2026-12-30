@@ -173,12 +173,11 @@ test('a detached dev-server spawn failure is reported without crashing the calle
   }
 });
 
+/** Below 32768: from there on Linux gives out ports to every connection and listen(0) of the tests running beside this one. */
+const randomPort = () => 20000 + Math.floor(Math.random() * 12_000);
+
 test('stopDevServer ends the server too when its wrapper is gone first', { skip: process.platform === 'win32' }, async () => {
-  const probe = net.createServer().listen(0, '127.0.0.1');
-  await once(probe, 'listening');
-  const { port } = probe.address() as net.AddressInfo;
-  probe.close();
-  await once(probe, 'close');
+  const port = randomPort();
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'td-devstop-'));
   // The wrapper ends at SIGTERM; the server it started ignores it (and ends by itself after 30 s, should Stop miss it).
   const server = `process.on('SIGTERM', () => {}); require('node:net').createServer().listen(${port}, '127.0.0.1'); setTimeout(() => process.exit(), 30000)`;
@@ -197,11 +196,7 @@ test('stopDevServer ends the server too when its wrapper is gone first', { skip:
 });
 
 test('autoPort: chats that start a server while another still boots each get their own port', { skip: process.platform === 'win32' }, async () => {
-  const probe = net.createServer().listen(0, '127.0.0.1');
-  await once(probe, 'listening');
-  const { port } = probe.address() as net.AddressInfo;
-  probe.close();
-  await once(probe, 'close');
+  const port = randomPort();
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'td-devport-'));
   fs.mkdirSync(path.join(root, '.taskdesk'));
   // Runs without listening, like a server that still compiles.
@@ -219,11 +214,7 @@ test('autoPort: chats that start a server while another still boots each get the
 });
 
 test('a fixed port another chat’s server still boots on is not given to a second chat', { skip: process.platform === 'win32' }, async () => {
-  const probe = net.createServer().listen(0, '127.0.0.1');
-  await once(probe, 'listening');
-  const { port } = probe.address() as net.AddressInfo;
-  probe.close();
-  await once(probe, 'close');
+  const port = randomPort();
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'td-devfixed-'));
   fs.mkdirSync(path.join(root, '.taskdesk'));
   // Listens only after a while, like a server that still compiles.
@@ -244,11 +235,7 @@ test('a fixed port another chat’s server still boots on is not given to a seco
 });
 
 test('listDevServers does not report another chat’s running server as this chat’s own', { skip: process.platform === 'win32' }, async () => {
-  const probe = net.createServer().listen(0, '127.0.0.1');
-  await once(probe, 'listening');
-  const { port } = probe.address() as net.AddressInfo;
-  probe.close();
-  await once(probe, 'close');
+  const port = randomPort();
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'td-devlist-'));
   fs.mkdirSync(path.join(root, '.taskdesk'));
   fs.writeFileSync(path.join(root, 'srv.mjs'), "import http from 'node:http'; http.createServer((_, r) => r.end('ok')).listen(Number(process.env.PORT), '127.0.0.1');");
@@ -270,11 +257,7 @@ test('listDevServers does not report another chat’s running server as this cha
 });
 
 test('listDevServers does not report a stopped sibling server in the same chat as running', { skip: process.platform === 'win32' }, async () => {
-  const probe = net.createServer().listen(0, '127.0.0.1');
-  await once(probe, 'listening');
-  const { port } = probe.address() as net.AddressInfo;
-  probe.close();
-  await once(probe, 'close');
+  const port = randomPort();
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'td-devsib-'));
   fs.mkdirSync(path.join(root, '.taskdesk'));
   fs.writeFileSync(path.join(root, 'srv.mjs'), "import http from 'node:http'; http.createServer((_, r) => r.end('ok')).listen(Number(process.env.PORT), '127.0.0.1');");
